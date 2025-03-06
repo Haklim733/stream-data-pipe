@@ -180,5 +180,21 @@ services:
       - AWS_ACCESS_KEY_ID=admin
       - AWS_SECRET_ACCESS_KEY=password
       - AWS_REGION=us-east-1
+  transformers:
+    build: ./services/transformers
+    environment:
+      - MODEL_NAME=distilbert-base-uncased
+      - CUDA_VISIBLE_DEVICES=0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./services/transformers/tmp/:/home/app/models/
 networks:
   datapipe_net:
