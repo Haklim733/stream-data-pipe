@@ -186,8 +186,14 @@ services:
     - "8000:8000"
     networks:
       datapipe_net:
+    command: ["faststream", "run", "stream:app"]
+    depends_on:
+      - kafka-broker 
     environment:
       - MODEL_DIR=/app/models
+      - KAFKA_CONSUMER_TOPIC=book
+      - KAFKA_PRODUCER_TOPIC=book_emotions
+      - BOOTSTRAP_SERVERS=kafka-broker:9092
     deploy:
       resources:
         reservations:

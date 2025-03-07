@@ -7,10 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ValidationError
 import torch
-from transformers import AutoModel, AutoTokenizer
-from transformers import DistilBertTokenizer, DistilBertForSequenceClassification
 from transformers import RobertaTokenizer, RobertaForSequenceClassification
-import uvicorn
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -58,10 +55,10 @@ def main(input_text: str) -> str:
 
 
 @app.post("/emotions", response_model=EmotionResponse)
-async def predict(request: Request) -> EmotionRequest:
+def predict(request: Request) -> EmotionRequest:
     try:
         print(request)
-        data = json.loads(await request.body())
+        data = json.loads(request.body())
         emotion_request = EmotionRequest(**data)
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=e.errors())
