@@ -1,18 +1,29 @@
 # app.py
 from enum import Enum
+import json
+import logging
 import os
 from pathlib import Path
-import sys
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, ValidationError
 import torch
 from transformers import AutoModel, AutoTokenizer
 from transformers import DistilBertTokenizer, DistilBertForSequenceClassification
 from transformers import RobertaTokenizer, RobertaForSequenceClassification
 import uvicorn
 
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
+handler = logging.StreamHandler()
+logger.addHandler(handler)
 
-class TextRequest(BaseModel):
+
+class EmotionRequest(BaseModel):
+    text: str
+
+
+class EmotionResponse(BaseModel):
+    emotion: str
     text: str
 
 
@@ -26,7 +37,6 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 base_dir = os.getenv("MODEL_DIR", "tmp")
 model_dir = Path(base_dir).joinpath(model_name)
-print(model_dir)
 tokenizer = RobertaTokenizer.from_pretrained(model_dir)
 model = RobertaForSequenceClassification.from_pretrained(model_dir)
 model.to(device)
@@ -34,7 +44,7 @@ model.to(device)
 app = FastAPI()
 
 
-def main(input_text: str) -> dict[str, str]:
+def main(input_text: str) -> str:
     encoded_input = tokenizer(
         input_text, return_tensors="pt", padding=True, truncation=True
     )
@@ -44,24 +54,31 @@ def main(input_text: str) -> dict[str, str]:
     label = torch.argmax(logits, dim=1).to(device).item()
     emotions = ["anger", "disgust", "fear", "joy", "neutral", "sadness", "surprise"]
     emotion = emotions[label]
-    return {"emotion": emotion}
+    return emotion
 
 
-@app.post("/predict")
-def predict(request: TextRequest) -> dict[str, str]:
-    input_text = request.text
+@app.post("/emotions", response_model=EmotionResponse)
+async def predict(request: Request) -> EmotionRequest:
     try:
-        emotion = main(input_text)
+        print(request)
+        data = json.loads(await request.body())
+        emotion_request = EmotionRequest(**data)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=e.errors())
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=400, detail="Invalid JSON")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-    return {"emotion": emotion}
+
+    try:
+        emotion = main(emotion_request.text)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    logger.info(emotion)
+    return EmotionResponse(**{"emotion": emotion, "text": emotion_request.text}).dict()
 
 
 if __name__ == "__main__":
-
-    if os.getenv("IS_LOCAL", True):
-        text = "I love programming!"
-        result = main(text)
-        print(result)
-        sys.exit()
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    text = "I love programming!"
+    result = main(text)
+    print(result)
