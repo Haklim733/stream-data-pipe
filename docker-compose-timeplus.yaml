@@ -1,0 +1,30 @@
+services:
+  notebook:
+    extends: 
+      file: docker-compose-base.yaml
+      service: notebook 
+    networks:
+      datapipe_net:
+  kafka-broker:
+    extends: 
+      file: docker-compose-base.yaml
+      service: kafka-broker 
+    networks:
+      datapipe_net:
+  timeplus:
+    image: d.timeplus.com/timeplus-io/proton:latest
+    container_name: timeplus 
+    networks:
+      datapipe_net:
+    ports:
+      - 3218:3218
+      - 8123:8123
+      - 8463:8463
+    scale: 1
+    environment:
+      - RUNTIME_ENV=docker 
+      - AWS_ACCESS_KEY_ID=admin
+      - AWS_SECRET_ACCESS_KEY=password
+      - AWS_REGION=us-east-1
+networks:
+  datapipe_net:
