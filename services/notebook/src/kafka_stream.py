@@ -87,9 +87,10 @@ def initialize_iceberg():
     spark.sql("CREATE DATABASE IF NOT EXISTS spark")
     spark.sql(
         """
-        CREATE TABLE default.spark.text (
-            `line` INTEGER,
-            `text` VARCHAR(100)
+        CREATE TABLE default.spark.message (
+            `id` VARCHAR,
+            `created_at` INTEGER,
+            `message` VARCHAR(50)
         )
         USING iceberg
         TBLPROPERTIES(
@@ -100,11 +101,11 @@ def initialize_iceberg():
     )
 
 
-def sanitize_avro(s):
+def sanitize_avro_string(value: str):
     """
     Sanitizes a string to match the pattern (?:^|\.)[A-Za-z_][A-Za-z0-9_]*$
     """
-    s = re.sub(r"[^\w\.]", "_", s)
+    s = re.sub(r"[^\w\.]", "_", value)
     s = s.strip("_")
     s = s.lstrip(".")
     if not s:
@@ -114,7 +115,37 @@ def sanitize_avro(s):
     return s
 
 
-def main(topic: str, output: str, terminate: int, format: FileFormat = FileFormat.TEXT):
+def create_schema_avro(type: str, name: str, schema: str):
+    """
+    Output (ex):
+        {
+            "type": "record",
+            "name": sanitized_topic,
+            "fields": [
+                {"name": "line", "type": "int"},
+                {"name": "text", "type": "string"},
+            ],
+        }
+    """
+    schema_d = json.loads(schema)
+    fields = []
+    for k, v in schema_d.items():
+        fields.append({"name": k, "type": v})
+
+    return {
+        "type": type,
+        "name": name,
+        "fields": fields,
+    }
+
+
+def main(
+    topic: str,
+    output: str,
+    terminate: int,
+    schema: dict[str, str],
+    format: FileFormat = FileFormat.TEXT,
+):
     initialize_iceberg()
     file_format = FileFormat(format)
     df = (
@@ -129,15 +160,10 @@ def main(topic: str, output: str, terminate: int, format: FileFormat = FileForma
     df = df.selectExpr("CAST(value AS STRING) as value")
 
     if file_format == FileFormat.AVRO:
-        sanitized_topic = sanitize_avro(topic)
-        avro_schema = {
-            "type": "record",
-            "name": sanitized_topic,
-            "fields": [
-                {"name": "line", "type": "int"},
-                {"name": "text", "type": "string"},
-            ],
-        }
+        sanitized_topic = sanitize_avro_string(topic)
+        avro_schema = create_schema_avro(
+            type="record", name=sanitized_topic, schema=schema
+        )
         df = df.selectExpr("CAST(value AS BINARY) as value")
         df = df.select(
             from_avro(df.value, json.dumps(avro_schema)).alias("data")
@@ -185,6 +211,12 @@ if __name__ == "__main__":
         dest="format",
         required=False,
         help="specify format of file to write to",
+    )
+    parser.add_argument(
+        "--schema",
+        dest="schema",
+        required=False,
+        help="specify schema with format of file",
     )
 
     argv = sys.argv[1:]
