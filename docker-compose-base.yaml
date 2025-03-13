@@ -84,8 +84,8 @@ services:
     ports:
       - 1111-2222:8000
     volumes:
-      - ./services/kafka/src/:/home/app/
-    command: [ "python", "-m", "generator", "--topic", "message" ]
+      - ./services/kafka/src/:/home/app/src
+    command: [ "python", "-m", "generator", "--topic", "message", "--file-format", "avro" ]
     scale: 2
 networks:
   datapipe_net:

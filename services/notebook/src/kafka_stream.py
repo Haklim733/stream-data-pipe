@@ -4,11 +4,8 @@ import logging
 from enum import Enum
 import os
 import re
-import random
 import sys
-import time
 
-import avro
 from pyiceberg.exceptions import NamespaceAlreadyExistsError, NoSuchTableError
 from pyiceberg.catalog import load_catalog
 from pyspark.sql.avro.functions import from_avro
