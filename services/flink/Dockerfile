@@ -41,10 +41,6 @@ RUN wget https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-common/3.3.6/ha
 RUN chown -R flink:flink /opt/flink/lib
 
 # Download S3 filesystem plugins properly
-RUN mkdir -p /opt/flink/plugins/s3-fs-presto && \
-    wget -O /opt/flink/plugins/s3-fs-presto/flink-s3-fs-presto-1.20.1.jar \
-    https://repo1.maven.org/maven2/org/apache/flink/flink-s3-fs-presto/1.20.1/flink-s3-fs-presto-1.20.1.jar
-
 RUN mkdir -p /opt/flink/plugins/s3-fs-hadoop && \
     wget -O /opt/flink/plugins/s3-fs-hadoop/flink-s3-fs-hadoop-1.20.1.jar \
     https://repo1.maven.org/maven2/org/apache/flink/flink-s3-fs-hadoop/1.20.1/flink-s3-fs-hadoop-1.20.1.jar

@@ -44,24 +44,32 @@ BOOTSTRAP_SERVERS = os.getenv("BOOTSTRAP_SERVERS", "localhost:19092")
 config = Configuration()
 
 # Set S3 configuration for MinIO (simplified approach)
-config.set_string("s3.access.key", "admin")
-config.set_string("s3.secret.key", "password")
-config.set_string("s3.endpoint", "http://minio:9000")
-config.set_string("s3.path.style.access", "true")
+# config.set_string("fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
+# config.set_string("fs.s3a.endpoint", "http://minio:9000")
+# config.set_string("fs.s3a.access.key", "admin")
+# config.set_string("fs.s3a.secret.key", "password")
+# config.set_string("fs.s3a.path.style.access", "true")
+# config.set_string("fs.s3a.connection.ssl.enabled", "false")
+# config.set_string(
+#     "fs.s3a.aws.credentials.provider",
+#     "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider",
+# )
 
 # Iceberg configuration
-config.set_string("iceberg.catalog.iceberg.type", "rest")
-config.set_string("iceberg.catalog.iceberg.uri", "http://iceberg-rest:8181")
-config.set_string("iceberg.catalog.iceberg.warehouse", "s3a://iceberg/wh")
-config.set_string("iceberg.catalog.iceberg.s3.endpoint", "http://minio:9000")
-config.set_string("iceberg.catalog.iceberg.s3.path-style-access", "true")
-config.set_string("iceberg.catalog.iceberg.s3.access-key", "admin")
-config.set_string("iceberg.catalog.iceberg.s3.secret-key", "password")
+# config.set_string("iceberg.catalog.iceberg.type", "rest")
+# config.set_string("iceberg.catalog.iceberg.uri", "http://iceberg-rest:8181")
+# config.set_string("iceberg.catalog.iceberg.warehouse", "s3a://iceberg/wh")
+# config.set_string("iceberg.catalog.iceberg.s3.endpoint", "http://minio:9000")
+# config.set_string("iceberg.catalog.iceberg.s3.path-style-access", "true")
+# config.set_string("iceberg.catalog.iceberg.s3.access-key", "admin")
+# config.set_string("iceberg.catalog.iceberg.s3.secret-key", "password")
 
 jars = [
     "file:///opt/flink/opt/flink-python-1.20.1.jar",
     "file:///opt/flink/lib/flink-connector-kafka-3.4.0-1.20.jar",
-    "file:///opt/flink/lib/iceberg-flink-runtime-1.20-1.9.1.jar",
+    # "file:///opt/flink/lib/iceberg-flink-runtime-1.20-1.9.1.jar",
+    # "file:///opt/flink/lib/hadoop-common-3.3.6.jar",
+    # "file:///opt/flink/lib/iceberg-aws-bundle-1.9.1.jar",
 ]
 config.set_integer("parallelism.default", 1)
 config.set_string("pipeline.jars", ";".join(jars))
@@ -163,24 +171,27 @@ def sentiment_analysis_job(source_topic_name: str, group_id: str):
         source, WatermarkStrategy.for_monotonous_timestamps(), "Kafka Source"
     )
 
-    dest_topic = "sentiment_analysis"
-    kafka_topic_sink = (
-        KafkaSink.builder()
-        .set_bootstrap_servers(BOOTSTRAP_SERVERS)
-        .set_record_serializer(
-            KafkaRecordSerializationSchema.builder()
-            .set_topic(dest_topic)
-            .set_value_serialization_schema(SimpleStringSchema())
-            .build()
-        )
-        .set_delivery_guarantee(DeliveryGuarantee.AT_LEAST_ONCE)
-        .build()
-    )
-
     # Keep the stream as string output to avoid Row serialization issues
     stream = ds.map(SentimentAnalysis(), output_type=Types.STRING())
 
-    stream.sink_to(kafka_topic_sink)
+    # Create file sink to MinIO
+    file_sink = (
+        FileSink.for_row_format(
+            "s3a://iceberg/raw/flink/sentiment/", Encoder.simple_string_encoder()
+        )
+        .with_output_file_config(
+            OutputFileConfig.builder()
+            .with_part_prefix("sentiment_")
+            .with_part_suffix(".txt")
+            .build()
+        )
+        .with_rolling_policy(RollingPolicy.default_rolling_policy())
+        .build()
+    )
+
+    # Write to MinIO
+    stream.sink_to(file_sink)
+
     # Comment out Iceberg for now - test file sink first
     # table_env = StreamTableEnvironment.create(env)
     # Define schema for Iceberg table
@@ -193,7 +204,7 @@ def sentiment_analysis_job(source_topic_name: str, group_id: str):
     #     .build()
     # )
 
-    # # Create Iceberg catalog first (simplified configuration)
+    # Create Iceberg catalog first (simplified configuration)
     # table_env.execute_sql(
     #     """
     #     CREATE CATALOG iceberg WITH (
@@ -221,24 +232,6 @@ def sentiment_analysis_job(source_topic_name: str, group_id: str):
 
     # # Insert into Iceberg table
     # table.execute_insert("`iceberg`.`flink`.`sentiment`")
-
-    # Create file sink to MinIO
-    # file_sink = (
-    #     FileSink.for_row_format(
-    #         "s3a://iceberg/raw/flink/sentiment/", Encoder.simple_string_encoder()
-    #     )
-    #     .with_output_file_config(
-    #         OutputFileConfig.builder()
-    #         .with_part_prefix("sentiment_")
-    #         .with_part_suffix(".txt")
-    #         .build()
-    #     )
-    #     .with_rolling_policy(RollingPolicy.default_rolling_policy())
-    #     .build()
-    # )
-
-    # # Write to MinIO
-    # stream.sink_to(file_sink)
 
     env.execute("sentiment analysis job")
 

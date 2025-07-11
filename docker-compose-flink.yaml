@@ -49,31 +49,29 @@ services:
     networks:
       datapipe_net:
     environment:
-      - |
-        FLINK_PROPERTIES=
-        jobmanager.rpc.address: flink-jobmanager
-        state.backend: filesystem
-        state.checkpoints.dir: file:///opt/flink/checkpoints
-        state.savepoints.dir: file:///opt/flink/savepoints
-        heartbeat.interval: 1000
-        heartbeat.timeout: 5000
+      - FLINK_JM_RPC_ADDRESS=flink-jobmanager
+      - FLINK_STATE_BACKEND=filesystem
+      - FLINK_STATE_CHECKPOINTS_DIR=file:///opt/flink/checkpoints
+      - FLINK_STATE_SAVEPOINTS_DIR=file:///opt/flink/savepoints
+      - FLINK_HEARTBEAT_INTERVAL=1000
+      - FLINK_HEARTBEAT_TIMEOUT=5000
       - BOOTSTRAP_SERVERS=kafka-broker:9092
       - RUNTIME_ENV=docker
       - AWS_ACCESS_KEY_ID=admin
       - AWS_SECRET_ACCESS_KEY=password
       - AWS_REGION=us-east-1
-      - JOB_MANAGER_HEAP_SIZE=1024m       # Total JVM heap for JobManager
-      - FLINK_JM_HEAP=1024m               # (alternative, for older Flink)
-      - FLINK_JM_HEAP_MB=1024             # (alternative, for older Flink)
-      - FLINK_JM_CPU_CORES=1              # Logical CPU cores (if supported)
-      - HADOOP_CONF_DIR=/opt/flink/conf/hadoop # Assuming this path exists and can be used for custom config
-      - FLINK_PROPERTIES_hadoop.fs.s3a.endpoint=http://minio:9000
-      - FLINK_PROPERTIES_hadoop.fs.s3a.access.key=admin
-      - FLINK_PROPERTIES_hadoop.fs.s3a.secret.key=password
-      - FLINK_PROPERTIES_hadoop.fs.s3a.path.style.access=true
-      - FLINK_PROPERTIES_hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
-      - FLINK_PROPERTIES_hadoop.fs.s3a.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider # Or EnvironmentVariableCredentialsProvider
-      - FLINK_PROPERTIES_fs.s3a.connection.ssl.enabled=false # Explicitly disable SSL for HTTP
+      - JOB_MANAGER_HEAP_SIZE=1024m
+      - FLINK_JM_HEAP=1024m
+      - FLINK_JM_HEAP_MB=1024
+      - FLINK_JM_CPU_CORES=1
+      - HADOOP_CONF_DIR=/opt/flink/conf/hadoop
+      - fs.s3a.endpoint=http://minio:9000
+      - fs.s3a.access.key=admin
+      - fs.s3a.secret.key=password
+      - fs.s3a.path.style.access=true
+      - fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      - fs.s3a.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
+      - fs.s3a.connection.ssl.enabled=false
     volumes:
       - ./services/flink/src:/opt/flink/app
       - ./services/flink/log/jobmanager:/opt/flink/log
@@ -90,28 +88,26 @@ services:
       datapipe_net:
     scale: 1
     environment:
-      - |
-        FLINK_PROPERTIES=
-        jobmanager.rpc.address: flink-jobmanager
-        state.backend: filesystem
-        heartbeat.interval: 1000
-        heartbeat.timeout: 5000
+      - FLINK_JM_RPC_ADDRESS=flink-jobmanager
+      - FLINK_STATE_BACKEND=filesystem
+      - FLINK_HEARTBEAT_INTERVAL=1000
+      - FLINK_HEARTBEAT_TIMEOUT=5000
       - BOOTSTRAP_SERVERS=kafka-broker:9092
       - RUNTIME_ENV=docker
       - AWS_ACCESS_KEY_ID=admin
       - AWS_SECRET_ACCESS_KEY=password
       - AWS_REGION=us-east-1
-      - TASK_MANAGER_HEAP_SIZE=1024m      # Total JVM heap for TaskManager
-      - FLINK_TM_HEAP=1024m               # (alternative, for older Flink)
-      - FLINK_TM_HEAP_MB=1024             # (alternative, for older Flink)
-      - FLINK_TM_TASK_SLOTS=2             # Number of slots (parallelism)
-      - FLINK_TM_CPU_CORES=1              # Logical CPU cores (if supported)
-      - FLINK_PROPERTIES_hadoop.fs.s3a.endpoint=http://minio:9000
-      - FLINK_PROPERTIES_hadoop.fs.s3a.access.key=admin
-      - FLINK_PROPERTIES_hadoop.fs.s3a.secret.key=password
-      - FLINK_PROPERTIES_hadoop.fs.s3a.path.style.access=true
-      - FLINK_PROPERTIES_hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
-      - FLINK_PROPERTIES_hadoop.fs.s3a.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider # Or EnvironmentVariableCredentialsProvider
-      - FLINK_PROPERTIES_fs.s3a.connection.ssl.enabled=false # Explicitly disable SSL for HTTP
+      - TASK_MANAGER_HEAP_SIZE=1024m
+      - FLINK_TM_HEAP=1024m
+      - FLINK_TM_HEAP_MB=1024
+      - FLINK_TM_TASK_SLOTS=2
+      - FLINK_TM_CPU_CORES=1
+      - hadoop.fs.s3a.endpoint=http://minio:9000
+      - fs.s3a.access.key=admin
+      - fs.s3a.secret.key=password
+      - fs.s3a.path.style.access=true
+      - fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      - FLINK_PROPERTIES_hadoop.fs.s3a.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
+      - FLINK_PROPERTIES_fs.s3a.connection.ssl.enabled=false
 networks:
   datapipe_net:
