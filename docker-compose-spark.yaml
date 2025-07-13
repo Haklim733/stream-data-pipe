@@ -24,7 +24,6 @@ services:
       context: services/spark
       dockerfile: Dockerfile
     hostname: spark-master
-    container_name: stream-spark-master
     networks:
       datapipe_net:
     depends_on:
@@ -165,7 +164,6 @@ services:
     command: /opt/bitnami/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
     scale: 2  # This creates 2 worker instances
   iceberg-rest:
-    container_name: stream-iceberg-rest
     image: apache/iceberg-rest-fixture:1.9.1
     networks:
       datapipe_net:
