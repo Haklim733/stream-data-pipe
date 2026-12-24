@@ -20,7 +20,6 @@ services:
     scale: 3
   risingwave:
     image: risingwavelabs/risingwave
-    container_name: risingwave
     networks:
       datapipe_net:
     ports:
